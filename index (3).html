@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Кредитный калькулятор</title>
+
+  <link rel="manifest" href="./manifest.json">
+
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Кредит">
+
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-light: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 16px;
+      padding-top: max(16px, env(safe-area-inset-top));
+      padding-bottom: max(40px, env(safe-area-inset-bottom));
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .currency-select {
+      display: flex;
+      gap: 4px;
+      background: var(--card);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .currency-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .currency-btn.active {
+      background: var(--accent-dark);
+      color: #fff;
+    }
+
+    .install-banner {
+      display: none;
+      background: linear-gradient(135deg, #0284c7, #0f172a);
+      border: 1px solid var(--accent);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .install-banner.show {
+      display: flex;
+    }
+
+    .install-btn {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .field input:focus, .field select:focus {
+      border-color: var(--accent);
+    }
+
+    .field input:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .section-title {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .toggle-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .toggle-btn {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 9px 10px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .toggle-btn.active {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .summary-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .stat {
+      background: var(--card-light);
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stat-value.green { color: var(--green); }
+    .stat-value.amber { color: var(--amber); }
+    .stat-value.accent { color: var(--accent); }
+
+    .bar-wrap {
+      margin-top: 14px;
+    }
+
+    .bar {
+      height: 12px;
+      border-radius: 99px;
+      overflow: hidden;
+      display: flex;
+      background: var(--bg);
+    }
+
+    .bar-principal { background: var(--accent); height: 100%; }
+    .bar-interest { background: var(--amber); height: 100%; }
+
+    .bar-legend {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .savings-banner {
+      display: none;
+      margin-top: 12px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+    }
+
+    .table-toggle {
+      width: 100%;
+      background: var(--card-light);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+      display: none;
+    }
+
+    .table-wrap.open {
+      display: block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      min-width: 560px;
+    }
+
+    th, td {
+      padding: 9px 8px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th:first-child, td:first-child {
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+    }
+
+    tr.grace-row td {
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent);
+      margin-left: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Кредитный калькулятор</h1>
+    <div class="currency-select" id="currencySelect">
+      <button class="currency-btn active" data-cur="BYN">BYN</button>
+      <button class="currency-btn" data-cur="USD">$</button>
+      <button class="currency-btn" data-cur="EUR">€</button>
+      <button class="currency-btn" data-cur="RUB">₽</button>
+    </div>
+  </header>
+
+  <div class="install-banner" id="installBanner">
+    <div>
+      <div style="font-weight:700;font-size:0.9rem;">Установить как приложение</div>
+      <div style="font-size:0.76rem;color:#cbd5e1;">Будет отдельная иконка без браузера</div>
+    </div>
+    <button class="install-btn" id="installBtn">Установить</button>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Основные параметры</div>
+    <div class="grid">
+      <div class="field">
+        <label>Сумма кредита</label>
+        <input type="number" id="amount" value="50000" min="0" step="100">
+      </div>
+      <div class="field">
+        <label>Ставка банка (% годовых)</label>
+        <input type="number" id="rate" value="14.5" min="0" step="0.1">
+      </div>
+      <div class="field">
+        <label>Срок кредита (месяцев)</label>
+        <input type="number" id="months" value="60" min="1" max="480" step="1">
+      </div>
+      <div class="field">
+        <label>Тип платежей</label>
+        <div class="toggle-row" id="payTypeToggle">
+          <button class="toggle-btn active" data-type="annuity">Аннуитет</button>
+          <button class="toggle-btn" data-type="diff">Диффер.</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Льготный период и досрочное погашение</div>
+    <div class="grid">
+      <div class="field">
+        <label>Льготный период (месяцев)</label>
+        <input type="number" id="graceMonths" value="0" min="0" max="60" step="1">
+      </div>
+      <div class="field">
+        <label>Ставка в льготный период (% годовых)</label>
+        <input type="number" id="graceRate" value="0" min="0" step="0.1">
+      </div>
+      <div class="field">
+        <label>Режим льготного периода</label>
+        <div class="toggle-row" id="graceModeToggle">
+          <button class="toggle-btn active" data-mode="interest">Только %</button>
+          <button class="toggle-btn" data-mode="cap">Капитализация</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Погашение основного долга в льготный период</label>
+        <div class="toggle-row" id="gracePrincipalModeToggle">
+          <button class="toggle-btn active" data-gmode="none">Не гасить</button>
+          <button class="toggle-btn" data-gmode="fixed">Фикс. сумма</button>
+          <button class="toggle-btn" data-gmode="schedule">По графику</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Платёж в счёт долга в льготный период (в мес.)</label>
+        <input type="number" id="gracePrincipalAmount" value="0" min="0" step="50" disabled>
+      </div>
+      <div class="field">
+        <label>Доп. взнос в льготный период</label>
+        <div class="toggle-row" id="graceExtraToggle">
+          <button class="toggle-btn active" data-gextra="off">Нет</button>
+          <button class="toggle-btn" data-gextra="on">Учитывать +</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Платёж больше положенного (+ в месяц)</label>
+        <input type="number" id="extraPay" value="0" min="0" step="10">
+      </div>
+      <div class="field">
+        <label>Цель досрочного погашения</label>
+        <div class="toggle-row" id="extraGoalToggle">
+          <button class="toggle-btn active" data-goal="term">Меньше срок</button>
+          <button class="toggle-btn" data-goal="payment">Меньше платёж</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Результат расчёта</div>
+    <div class="summary-grid">
+      <div class="stat">
+        <div class="stat-label">Базовый платёж</div>
+        <div class="stat-value accent" id="resPayment">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Переплата банку (%)</div>
+        <div class="stat-value amber" id="resInterest">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Всего выплатить</div>
+        <div class="stat-value" id="resTotal">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Реальный срок</div>
+        <div class="stat-value green" id="resTerm">—</div>
+      </div>
+    </div>
+
+    <div class="bar-wrap">
+      <div class="bar">
+        <div class="bar-principal" id="barPrincipal" style="width: 70%"></div>
+        <div class="bar-interest" id="barInterest" style="width: 30%"></div>
+      </div>
+      <div class="bar-legend">
+        <span id="legendPrincipal">Долг: —</span>
+        <span id="legendInterest">Проценты: —</span>
+      </div>
+    </div>
+
+    <div class="savings-banner" id="savingsBanner"></div>
+  </div>
+
+  <div class="card">
+    <button class="table-toggle" id="tableToggleBtn">Показать график платежей по месяцам ▼</button>
+    <div class="table-wrap" id="tableWrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Мес.</th>
+            <th>Платёж</th>
+            <th>Основной долг</th>
+            <th>Проценты</th>
+            <th>Доп. взнос</th>
+            <th>Остаток</th>
+          </tr>
+        </thead>
+        <tbody id="scheduleBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('installBanner').classList.add('show');
+    });
+
+    document.getElementById('installBtn').addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById('installBanner').classList.remove('show');
+    });
+
+    let state = {
+      currency: 'BYN',
+      payType: 'annuity',
+      graceMode: 'interest',
+      gracePrincipalMode: 'none',
+      graceExtra: 'off',
+      extraGoal: 'term'
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    function fmt(num) {
+      return new Intl.NumberFormat('ru-RU', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(num) + ' ' + state.currency;
+    }
+
+    function simulate(P, annualRate, totalMonths, graceMonths, graceRate, graceMode, gracePrincipalMode, gracePrincipalAmount, graceExtra, payType, extraPay, extraGoal) {
+      const r = (annualRate / 100) / 12;
+      const rGrace = (graceRate / 100) / 12;
+      let balance = P;
+      let totalInterest = 0;
+      let totalPaid = 0;
+      let rows = [];
+      let firstRegularPayment = 0;
+
+      const calcAnnuity = (bal, n, rateMonthly) => {
+        if (n <= 0 || bal <= 0) return 0;
+        if (rateMonthly === 0) return bal / n;
+        const factor = Math.pow(1 + rateMonthly, n);
+        return bal * (rateMonthly * factor) / (factor - 1);
+      };
+
+      const gMonths = Math.min(graceMonths, Math.max(0, totalMonths - 1));
+      const regMonthsInit = Math.max(1, totalMonths - gMonths);
+
+      for (let m = 1; m <= gMonths; m++) {
+        const interest = balance * rGrace;
+        let principal = 0;
+        let paid = 0;
+        let extra = 0;
+
+        if (gracePrincipalMode === 'fixed') {
+          principal = Math.min(gracePrincipalAmount, balance);
+        } else if (gracePrincipalMode === 'schedule') {
+          if (payType === 'annuity') {
+            const ann = calcAnnuity(balance, totalMonths - m + 1, rGrace);
+            principal = Math.max(0, Math.min(ann - interest, balance));
+          } else {
+            principal = Math.min(balance / (totalMonths - m + 1), balance);
+          }
+        }
+
+        if (graceMode === 'interest') {
+          paid = interest + principal;
+          totalInterest += interest;
+          balance -= principal;
+        } else {
+          balance = balance + interest - principal;
+          totalInterest += interest;
+          paid = principal;
+        }
+
+        if (graceExtra === 'on' && extraPay > 0 && balance > 0) {
+          extra = Math.min(extraPay, balance);
+          balance -= extra;
+          paid += extra;
+        }
+
+        totalPaid += paid;
+        rows.push({
+          m,
+          isGrace: true,
+          payment: paid,
+          principal,
+          interest,
+          extra,
+          balance: Math.max(0, balance)
+        });
+      }
+
+      let remainingMonths = regMonthsInit;
+      let fixedAnnuity = calcAnnuity(balance, remainingMonths, r);
+      let fixedDiffPrincipal = balance / remainingMonths;
+
+      for (let i = 1; i <= regMonthsInit * 2 && balance > 0.01; i++) {
+        const m = gMonths + i;
+        const interest = balance * r;
+        let basePrincipal = 0;
+        let basePayment = 0;
+
+        if (payType === 'annuity') {
+          if (extraGoal === 'payment' && i > 1) {
+            fixedAnnuity = calcAnnuity(balance, remainingMonths, r);
+          }
+          basePayment = fixedAnnuity;
+          basePrincipal = basePayment - interest;
+        } else {
+          if (extraGoal === 'payment' && i > 1) {
+            fixedDiffPrincipal = balance / remainingMonths;
+          }
+          basePrincipal = fixedDiffPrincipal;
+          basePayment = basePrincipal + interest;
+        }
+
+        if (i === 1) firstRegularPayment = basePayment;
+
+        if (basePrincipal > balance) {
+          basePrincipal = balance;
+          basePayment = basePrincipal + interest;
+        }
+
+        let balanceAfterBase = balance - basePrincipal;
+        let actualExtra = 0;
+
+        if (extraPay > 0 && balanceAfterBase > 0) {
+          actualExtra = Math.min(extraPay, balanceAfterBase);
+          balanceAfterBase -= actualExtra;
+        }
+
+        const totalMonthPayment = basePayment + actualExtra;
+        totalInterest += interest;
+        totalPaid += totalMonthPayment;
+        balance = balanceAfterBase;
+        remainingMonths = Math.max(0, remainingMonths - 1);
+
+        rows.push({
+          m,
+          isGrace: false,
+          payment: totalMonthPayment,
+          principal: basePrincipal,
+          interest,
+          extra: actualExtra,
+          balance: Math.max(0, balance)
+        });
+      }
+
+      return {
+        rows,
+        totalInterest,
+        totalPaid,
+        actualMonths: rows.length,
+        firstRegularPayment: rows.length > 0 && gMonths === totalMonths
+          ? rows[0].payment
+          : firstRegularPayment
+      };
+    }
+
+    function syncGraceInputState() {
+      el('gracePrincipalAmount').disabled = state.gracePrincipalMode !== 'fixed';
+    }
+
+    function update() {
+      syncGraceInputState();
+
+      const P = Math.max(0, parseFloat(el('amount').value) || 0);
+      const rate = Math.max(0, parseFloat(el('rate').value) || 0);
+      const months = Math.max(1, parseInt(el('months').value, 10) || 1);
+      const graceMonths = Math.max(0, parseInt(el('graceMonths').value, 10) || 0);
+      const graceRate = Math.max(0, parseFloat(el('graceRate').value) || 0);
+      const gracePrincipalAmount = Math.max(0, parseFloat(el('gracePrincipalAmount').value) || 0);
+      const extraPay = Math.max(0, parseFloat(el('extraPay').value) || 0);
+
+      const baseRes = simulate(
+        P, rate, months, graceMonths, graceRate, state.graceMode,
+        state.gracePrincipalMode, gracePrincipalAmount, 'off', state.payType, 0, state.extraGoal
+      );
+      const res = simulate(
+        P, rate, months, graceMonths, graceRate, state.graceMode,
+        state.gracePrincipalMode, gracePrincipalAmount, state.graceExtra, state.payType, extraPay, state.extraGoal
+      );
+
+      el('resPayment').textContent = fmt(res.firstRegularPayment);
+      el('resInterest').textContent = fmt(res.totalInterest);
+      el('resTotal').textContent = fmt(res.totalPaid);
+      el('resTerm').textContent = res.actualMonths + ' мес.';
+
+      const total = P + res.totalInterest;
+      const pPct = total > 0 ? (P / total) * 100 : 100;
+      const iPct = 100 - pPct;
+      el('barPrincipal').style.width = pPct.toFixed(1) + '%';
+      el('barInterest').style.width = iPct.toFixed(1) + '%';
+      el('legendPrincipal').textContent = `Долг: ${pPct.toFixed(1)}%`;
+      el('legendInterest').textContent = `Проценты: ${iPct.toFixed(1)}%`;
+
+      const banner = el('savingsBanner');
+      if (extraPay > 0 && state.graceExtra === 'on') {
+        const savedMoney = Math.max(0, baseRes.totalInterest - res.totalInterest);
+        const savedMonths = Math.max(0, baseRes.actualMonths - res.actualMonths);
+        banner.style.display = 'block';
+        banner.textContent = `Экономия на процентах: ${fmt(savedMoney)}` +
+          (savedMonths > 0 ? ` • Срок сокращён на ${savedMonths} мес.` : '');
+      } else {
+        banner.style.display = 'none';
+      }
+
+      const tbody = el('scheduleBody');
+      tbody.innerHTML = res.rows.map(row => `
+        <tr class="${row.isGrace ? 'grace-row' : ''}">
+          <td>${row.m}${row.isGrace ? '<span class="badge">льгот</span>' : ''}</td>
+          <td>${fmt(row.payment)}</td>
+          <td>${fmt(row.principal)}</td>
+          <td>${fmt(row.interest)}</td>
+          <td>${row.extra > 0 ? fmt(row.extra) : '—'}</td>
+          <td>${fmt(row.balance)}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.querySelectorAll('#currencySelect .currency-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#currencySelect .currency-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.currency = btn.dataset.cur;
+        update();
+      });
+    });
+
+    document.querySelectorAll('#payTypeToggle .toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#payTypeToggle .toggle-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.payType = btn.dataset.type;
+        update();
+      });
+    });
+
+    document.querySelectorAll('#graceModeToggle .toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#graceModeToggle .toggle-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.graceMode = btn.dataset.mode;
+        update();
+      });
+    });
+
+    document.querySelectorAll('#gracePrincipalModeToggle .toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#gracePrincipalModeToggle .toggle-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.gracePrincipalMode = btn.dataset.gmode;
+        update();
+      });
+    });
+
+    document.querySelectorAll('#graceExtraToggle .toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#graceExtraToggle .toggle-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.graceExtra = btn.dataset.gextra;
+        update();
+      });
+    });
+
+    document.querySelectorAll('#extraGoalToggle .toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#extraGoalToggle .toggle-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.extraGoal = btn.dataset.goal;
+        update();
+      });
+    });
+
+    ['amount', 'rate', 'months', 'graceMonths', 'graceRate', 'gracePrincipalAmount', 'extraPay'].forEach(id => {
+      el(id).addEventListener('input', update);
+    });
+
+    el('tableToggleBtn').addEventListener('click', () => {
+      const wrap = el('tableWrap');
+      const isOpen = wrap.classList.toggle('open');
+      el('tableToggleBtn').textContent = isOpen
+        ? 'Скрыть график платежей ▲'
+        : 'Показать график платежей по месяцам ▼';
+    });
+
+    update();
+  </script>
+</body>
+</html>
